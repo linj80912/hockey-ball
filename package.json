@@ -1,0 +1,15 @@
+{
+  "name": "hockey-ball",
+  "version": "1.0.0",
+  "description": "線上雙人桌上曲棍球遊戲",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "linj80912",
+  "license": "ISC",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

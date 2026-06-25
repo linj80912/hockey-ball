@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hockey Ball 遊戲 - Lobby</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #74ebd5 0%, #ACB6E5 100%);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .game-area {
+            width: 70%;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+            background-color: #0a1528;
+            border-radius: 10px;
+            margin: 20px;
+            box-sizing: border-box;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        #gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .scoreboard {
+            position: absolute;
+            top: 10px;
+            left: 20px;
+            font-size: 28px;
+            color: #f1faee;
+            background-color: rgba(0, 0, 0, 0.6);
+            padding: 10px 20px;
+            border-radius: 8px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .timer {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            font-size: 28px;
+            color: #f1faee;
+            background-color: rgba(0, 0, 0, 0.6);
+            padding: 10px 20px;
+            border-radius: 8px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .ready-btn {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform: translate(-50%, 50%);
+            padding: 20px 40px;
+            font-size: 24px;
+            background-color: #2a9d8f;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+        }
+
+        .ready-btn:hover { background-color: #21867a; }
+        .ready-btn:active { background-color: #1f6f63; }
+
+        /* 右半部分 */
+        .info-area {
+            width: 30%;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            margin: 20px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .room-info {
+            text-align: left;
+            font-size: 20px;
+            color: #1d3557;
+        }
+
+        .room-info span {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .game-settings h3 {
+            margin-bottom: 0px;
+            font-size: 22px;
+            color: #457b9d;
+        }
+
+        .settings-container {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .setting-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .setting-item label {
+            font-size: 16px;
+            color: #1d3557;
+            margin-right: 10px;
+            white-space: nowrap;
+        }
+
+        .setting-item select#gameMode {
+            width: 115px;
+            padding: 8px;
+            font-size: 16px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+
+        .setting-item select#gameDuration {
+            width: 90px;
+            padding: 8px;
+            font-size: 16px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+
+        .serve-options {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        .serve-options button {
+            flex: 1;
+            padding: 10px;
+            font-size: 16px;
+            margin-right: 5px;
+            background-color: #457b9d;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.3s ease;
+        }
+
+        .serve-options button:last-child { margin-right: 0; }
+        .serve-options button.active { background-color: #2a9d8f; }
+        .serve-options button:not(.active) { background-color: #457b9d; }
+        .serve-options button:hover:not(.active) { background-color: #365d7d; }
+
+        .player-list {
+            text-align: left;
+            font-size: 18px;
+            color: #1d3557;
+        }
+
+        .player-list h3 {
+            margin-bottom: 0px;
+            font-size: 22px;
+            color: #457b9d;
+        }
+
+        .player-list ul {
+            list-style-type: none;
+            padding: 0;
+        }
+
+        .player-list li { margin-bottom: 5px; }
+
+        .chat-box {
+            flex-grow: 1;
+            border: 1px solid #ddd;
+            background-color: rgba(69, 123, 157, 0.1);
+            padding: 10px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .chat-box p {
+            text-align: left;
+            margin: 5px 0;
+            color: #1d3557;
+            animation: fadeIn 0.2s ease-in-out;
+        }
+
+        .chat-input-container {
+            display: flex;
+            margin-bottom: 20px;
+        }
+
+        .chat-input-container input {
+            flex: 1;
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            margin-right: 10px;
+        }
+
+        .chat-input-container button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #457b9d;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .chat-input-container button:hover { background-color: #365d7d; }
+
+        .btn-exit {
+            padding: 12px 20px;
+            font-size: 18px;
+            background-color: #e63946;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn-exit:hover { background-color: #d62828; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+        }
+
+        .modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #fff;
+            padding: 20px 30px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .modal button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #2a9d8f;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px 0 5px;
+            transition: background-color 0.3s ease;
+        }
+
+        .modal button:hover { background-color: #21867a; }
+        .modal button:active { background-color: #1f6f63; }
+        .modal button:first-child { margin-left: 0; }
+        .modal button:last-child { margin-right: 0; }
+
+        #confirmModalOverlay .modal { width: 300px; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes flicker {
+            0% { box-shadow: 0 0 20px rgb(106, 37, 37); }
+            50% { box-shadow: 0 0 0px; }
+            100% { box-shadow: 0 0 20px rgba(0, 0, 0, 1); }
+        }
+
+        .flicker { animation: flicker 0.1s infinite; }
+    </style>
+</head>
+<body>
+
+    <!-- 左半部分 - 遊戲畫面 -->
+    <div class="game-area">
+        <canvas id="gameCanvas"></canvas>
+        <div class="scoreboard" id="scoreboard">0 | 0</div>
+        <div class="timer" id="timer">時間: --:--</div>
+        <button class="ready-btn" id="readyBtn" onclick="toggleReady()">準備</button>
+    </div>
+
+    <!-- 右半部分 -->
+    <div class="info-area">
+        <div class="room-info">
+            <span><strong>房間代號:</strong> 000000</span>
+            <span><strong>玩家名稱:</strong> 玩家一</span>
+        </div>
+
+        <div class="game-settings">
+            <h3>遊戲設定</h3>
+            <div class="settings-container">
+                <div class="setting-item">
+                    <label for="gameMode">遊戲模式：</label>
+                    <select id="gameMode" onchange="onGameModeChange()" disabled>
+                        <option value="timed" selected>計時模式</option>
+                        <option value="score">計分模式</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label for="gameDuration" id="scoreDisplay">遊戲時間：</label>
+                    <select id="gameDuration" onchange="sendGameSettings()" disabled></select>
+                </div>
+            </div>
+            <div class="setting-item">
+                <label>先發球玩家：</label>
+                <div class="serve-options">
+                    <button id="servePlayer1" onclick="selectServePlayer('player1')" disabled>玩家一</button>
+                    <button id="servePlayer2" onclick="selectServePlayer('player2')" disabled>玩家二</button>
+                    <button id="serveRandom" onclick="selectServePlayer('random')" disabled>隨機</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="player-list">
+            <h3>房間玩家</h3>
+            <ul id="playerList"></ul>
+        </div>
+
+        <div class="chat-box" id="chatBox"></div>
+
+        <div class="chat-input-container">
+            <input type="text" id="chatInput" placeholder="輸入訊息...">
+            <button onclick="sendMessage()">發送</button>
+        </div>
+
+        <button class="btn-exit" onclick="goBack()">退出房間</button>
+    </div>
+
+    <!-- 模態視窗 -->
+    <div id="modalOverlay" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <p id="modalMessage">這是模態視窗的訊息。</p>
+            <button id="modalConfirmButton">確認</button>
+        </div>
+    </div>
+
+    <div id="confirmModalOverlay" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <p id="confirmModalMessage">是否確認離開此房間？</p>
+            <button id="confirmYesButton">是</button>
+            <button id="confirmNoButton">否</button>
+        </div>
+    </div>
+
+    <script>
+        // ─── 身份驗證 ────────────────────────────────────────
+        let userId = localStorage.getItem('userId');
+        if (!userId) window.location.href = 'index.html';
+
+        let playerId = sessionStorage.getItem('playerId');
+        if (!playerId) window.location.href = 'index.html';
+
+        let roomId;
+        let playerName;
+        let isHost = false;
+        let isReady = false;
+
+        // ─── 遊戲常數 ────────────────────────────────────────
+        const BOARD_W = 400;
+        const BOARD_H = 600;
+        const PUCK_R = 18;
+        const STICK_R = 28;
+        const GOAL_X1 = 130;
+        const GOAL_X2 = 270;
+
+        // ─── 遊戲狀態 ────────────────────────────────────────
+        let myRole = null;        // 'player1' | 'player2'
+        let isPlaying = false;
+        let gameState = null;
+        let currentGameMode = 'timed';
+        let currentGameDuration = 3;
+        let goalFlash = 0;        // 得分閃爍計數
+        let goalScorer = null;    // 得分方名稱
+        let particles = [];
+        let animFrameId = null;
+
+        // ─── Canvas 初始化 ────────────────────────────────────
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            const area = document.querySelector('.game-area');
+            canvas.width = area.clientWidth;
+            canvas.height = area.clientHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // ─── 座標轉換 ─────────────────────────────────────────
+        // 梯形四角（依 canvas 動態計算）
+        // ly=0: 遠端（窄），ly=1: 近端（寬）
+        function getCorners() {
+            return {
+                TL: { x: canvas.width * 0.23, y: canvas.height * 0.05 },
+                TR: { x: canvas.width * 0.77, y: canvas.height * 0.05 },
+                BL: { x: canvas.width * 0.02, y: canvas.height * 0.94 },
+                BR: { x: canvas.width * 0.98, y: canvas.height * 0.94 }
+            };
+        }
+
+        function toScreen(lx, ly) {
+            const c = getCorners();
+            const leftX  = c.TL.x + (c.BL.x - c.TL.x) * ly;
+            const rightX = c.TR.x + (c.BR.x - c.TR.x) * ly;
+            const y      = c.TL.y + (c.BL.y - c.TL.y) * ly;
+            return { x: leftX + (rightX - leftX) * lx, y };
+        }
+
+        function fromScreen(sx, sy) {
+            const c = getCorners();
+            const topY = c.TL.y, botY = c.BL.y;
+            const ly = Math.max(0, Math.min(1, (sy - topY) / (botY - topY)));
+            const leftX  = c.TL.x + (c.BL.x - c.TL.x) * ly;
+            const rightX = c.TR.x + (c.BR.x - c.TR.x) * ly;
+            const lx = Math.max(0, Math.min(1, (sx - leftX) / (rightX - leftX)));
+            return { lx, ly };
+        }
+
+        // server座標 → screen像素
+        function serverToScreen(sx, sy) {
+            let lx, ly;
+            if (myRole === 'player1') {
+                lx = sx / BOARD_W;
+                ly = sy / BOARD_H;
+            } else {
+                lx = 1 - sx / BOARD_W;
+                ly = 1 - sy / BOARD_H;
+            }
+            return toScreen(lx, ly);
+        }
+
+        // 近大遠小縮放因子
+        function perspScale(ly) {
+            return 0.38 + 0.62 * ly;
+        }
+
+        // ─── 粒子系統 ─────────────────────────────────────────
+        function spawnWallHit(sx, sy, side) {
+            let baseAngle;
+            if (side === 'left')   baseAngle = 0;
+            else if (side === 'right') baseAngle = Math.PI;
+            else if (side === 'top')   baseAngle = Math.PI / 2;
+            else                       baseAngle = -Math.PI / 2;
+
+            for (let i = 0; i < 9; i++) {
+                const spread = Math.PI * 0.6;
+                const a = baseAngle - spread / 2 + Math.random() * spread;
+                const spd = 1.5 + Math.random() * 3;
+                particles.push({
+                    x: sx, y: sy,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    life: 1.0,
+                    decay: 0.045 + Math.random() * 0.03,
+                    r: 2 + Math.random() * 3,
+                    hue: 20 + Math.random() * 20,  // 橘紅
+                    type: 'spark'
+                });
+            }
+        }
+
+        function spawnStickHit(sx, sy, power) {
+            const count = Math.min(16, Math.floor(8 + power * 0.5));
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const spd = 1 + Math.random() * (2 + power * 0.3);
+                particles.push({
+                    x: sx, y: sy,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    life: 1.0,
+                    decay: 0.04 + Math.random() * 0.04,
+                    r: 2 + Math.random() * 4,
+                    hue: 190 + Math.random() * 40,  // 青藍
+                    type: 'spark'
+                });
+            }
+            // 白色 flash
+            particles.push({
+                x: sx, y: sy,
+                vx: 0, vy: 0,
+                life: 1.0,
+                decay: 0.08,
+                r: 14 + power * 2,
+                type: 'flash'
+            });
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vx *= 0.93;
+                p.vy *= 0.93;
+                p.life -= p.decay;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life);
+                if (p.type === 'flash') {
+                    const gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * (2 - p.life));
+                    gr.addColorStop(0, 'rgba(255,255,255,0.9)');
+                    gr.addColorStop(1, 'rgba(255,255,255,0)');
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r * (2 - p.life), 0, Math.PI * 2);
+                    ctx.fillStyle = gr;
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = `hsl(${p.hue},100%,65%)`;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, Math.max(0.1, p.r * p.life), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            });
+        }
+
+        // ─── 渲染：桌面 ───────────────────────────────────────
+        function drawTable() {
+            const c = getCorners();
+
+            // 桌面漸層
+            const grad = ctx.createLinearGradient(0, c.TL.y, 0, c.BL.y);
+            grad.addColorStop(0, '#0d5c32');
+            grad.addColorStop(0.5, '#1a8a4e');
+            grad.addColorStop(1, '#0d5c32');
+
+            ctx.beginPath();
+            ctx.moveTo(c.TL.x, c.TL.y);
+            ctx.lineTo(c.TR.x, c.TR.y);
+            ctx.lineTo(c.BR.x, c.BR.y);
+            ctx.lineTo(c.BL.x, c.BL.y);
+            ctx.closePath();
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            // 外框
+            ctx.strokeStyle = '#f4d03f';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+
+        // ─── 渲染：球門 ───────────────────────────────────────
+        function drawGoals() {
+            const gx1 = GOAL_X1 / BOARD_W;
+            const gx2 = GOAL_X2 / BOARD_W;
+
+            // 遠端球門（對手）
+            const farLy  = 0;
+            const farInnerLy = 0.035;
+            const farA = toScreen(gx1, farLy);
+            const farB = toScreen(gx2, farLy);
+            const farC = toScreen(gx2, farInnerLy);
+            const farD = toScreen(gx1, farInnerLy);
+
+            ctx.beginPath();
+            ctx.moveTo(farA.x, farA.y);
+            ctx.lineTo(farB.x, farB.y);
+            ctx.lineTo(farC.x, farC.y);
+            ctx.lineTo(farD.x, farD.y);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(230,57,70,0.75)';
+            ctx.fill();
+            ctx.strokeStyle = '#ff6b6b';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // 近端球門（自己）
+            const nearLy = 1;
+            const nearInnerLy = 0.965;
+            const nearA = toScreen(gx1, nearLy);
+            const nearB = toScreen(gx2, nearLy);
+            const nearC = toScreen(gx2, nearInnerLy);
+            const nearD = toScreen(gx1, nearInnerLy);
+
+            ctx.beginPath();
+            ctx.moveTo(nearA.x, nearA.y);
+            ctx.lineTo(nearB.x, nearB.y);
+            ctx.lineTo(nearC.x, nearC.y);
+            ctx.lineTo(nearD.x, nearD.y);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(230,57,70,0.75)';
+            ctx.fill();
+            ctx.strokeStyle = '#ff6b6b';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+
+        // ─── 渲染：中線與圓 ───────────────────────────────────
+        function drawCenterLine() {
+            const left  = toScreen(0, 0.5);
+            const right = toScreen(1, 0.5);
+            const mid   = toScreen(0.5, 0.5);
+
+            ctx.beginPath();
+            ctx.moveTo(left.x, left.y);
+            ctx.lineTo(right.x, right.y);
+            ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([10, 8]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 中圈
+            const scaleX = (right.x - left.x) * 0.15;
+            const scaleY = scaleX * 0.28;
+            ctx.beginPath();
+            ctx.ellipse(mid.x, mid.y, scaleX, scaleY, 0, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+
+        // ─── 渲染：冰球 ───────────────────────────────────────
+        function drawPuck(gs) {
+            const sp = serverToScreen(gs.puck.x, gs.puck.y);
+            const lx = myRole === 'player1' ? gs.puck.x / BOARD_W : 1 - gs.puck.x / BOARD_W;
+            const ly = myRole === 'player1' ? gs.puck.y / BOARD_H : 1 - gs.puck.y / BOARD_H;
+            const scale = perspScale(ly);
+            const r = PUCK_R / BOARD_W * canvas.width * 0.5 * scale;
+
+            // 陰影
+            ctx.beginPath();
+            ctx.ellipse(sp.x, sp.y + r * 0.4, r * 1.1, r * 0.35, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.fill();
+
+            // 主體
+            const grad = ctx.createRadialGradient(sp.x - r * 0.3, sp.y - r * 0.3, r * 0.05, sp.x, sp.y, r);
+            grad.addColorStop(0, '#555');
+            grad.addColorStop(0.4, '#222');
+            grad.addColorStop(1, '#000');
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, r, 0, Math.PI * 2);
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            // 高光
+            ctx.beginPath();
+            ctx.arc(sp.x - r * 0.28, sp.y - r * 0.28, r * 0.25, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.18)';
+            ctx.fill();
+        }
+
+        // ─── 渲染：近球光暈 ───────────────────────────────────
+        function drawNearGlow(gs) {
+            if (!myRole) return;
+            const myStick = gs.sticks[myRole];
+            const dx = gs.puck.x - myStick.x;
+            const dy = gs.puck.y - myStick.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist >= 100) return;
+
+            const intensity = 1 - dist / 100;
+            const sp = serverToScreen(gs.puck.x, gs.puck.y);
+            const ly = myRole === 'player1' ? gs.puck.y / BOARD_H : 1 - gs.puck.y / BOARD_H;
+            const scale = perspScale(ly);
+            const r = PUCK_R / BOARD_W * canvas.width * 0.5 * scale;
+            const glowR = r * (2.5 + intensity * 2);
+
+            const gr = ctx.createRadialGradient(sp.x, sp.y, r * 0.5, sp.x, sp.y, glowR);
+            gr.addColorStop(0, `rgba(0,220,255,${intensity * 0.55})`);
+            gr.addColorStop(1, 'rgba(0,220,255,0)');
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, glowR, 0, Math.PI * 2);
+            ctx.fillStyle = gr;
+            ctx.fill();
+        }
+
+        // ─── 渲染：球棒 ───────────────────────────────────────
+        function drawStick(stickData, role) {
+            const sp = serverToScreen(stickData.x, stickData.y);
+            const ly = myRole === 'player1' ? stickData.y / BOARD_H : 1 - stickData.y / BOARD_H;
+            const scale = perspScale(ly);
+            const r = STICK_R / BOARD_W * canvas.width * 0.5 * scale;
+            const isMine = role === myRole;
+            const baseColor = isMine ? '#2980b9' : '#c0392b';
+            const rimColor  = isMine ? '#5dade2' : '#e74c3c';
+
+            // 陰影
+            ctx.beginPath();
+            ctx.ellipse(sp.x, sp.y + r * 0.35, r * 1.05, r * 0.3, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,0,0,0.25)';
+            ctx.fill();
+
+            // 主體
+            const grad = ctx.createRadialGradient(sp.x - r * 0.3, sp.y - r * 0.3, r * 0.1, sp.x, sp.y, r);
+            grad.addColorStop(0, rimColor);
+            grad.addColorStop(1, baseColor);
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, r, 0, Math.PI * 2);
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            // 邊框
+            ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // 中心點
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, r * 0.18, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            ctx.fill();
+        }
+
+        // ─── 渲染：得分提示 ───────────────────────────────────
+        function drawGoalFlash() {
+            if (goalFlash <= 0) return;
+            const alpha = Math.min(1, goalFlash / 30) * 0.85;
+            ctx.fillStyle = `rgba(255,220,0,${alpha})`;
+            ctx.font = `bold ${Math.floor(canvas.height * 0.09)}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const label = goalScorer === myRole ? '🎉 進球！' : '⚠️ 失球！';
+            ctx.fillText(label, canvas.width / 2, canvas.height / 2);
+            ctx.textBaseline = 'alphabetic';
+            goalFlash--;
+        }
+
+        // ─── 主渲染迴圈 ───────────────────────────────────────
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawTable();
+            drawGoals();
+            drawCenterLine();
+
+            if (gameState) {
+                updateParticles();
+                drawParticles();
+                drawNearGlow(gameState);
+                drawPuck(gameState);
+                // 對手先畫（在底層）
+                const opponent = myRole === 'player1' ? 'player2' : 'player1';
+                drawStick(gameState.sticks[opponent], opponent);
+                drawStick(gameState.sticks[myRole], myRole);
+                drawGoalFlash();
+            }
+
+            if (isPlaying) {
+                animFrameId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // ─── 滑鼠控制 ────────────────────────────────────────
+        canvas.addEventListener('mousemove', e => {
+            if (!isPlaying || !myRole || !gameState) return;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const mx = (e.clientX - rect.left) * scaleX;
+            const my = (e.clientY - rect.top) * scaleY;
+
+            const { lx, ly } = fromScreen(mx, my);
+
+            // 限制在己方半場
+            let serverX, serverY;
+            if (myRole === 'player1') {
+                serverX = lx * BOARD_W;
+                serverY = Math.max(BOARD_H / 2 + STICK_R, Math.min(BOARD_H - STICK_R, ly * BOARD_H));
+            } else {
+                serverX = (1 - lx) * BOARD_W;
+                serverY = Math.max(STICK_R, Math.min(BOARD_H / 2 - STICK_R, (1 - ly) * BOARD_H));
+            }
+
+            socket.send(JSON.stringify({ type: 'stickMove', roomId, playerId, x: serverX, y: serverY }));
+        });
+
+        // ─── 計時顯示 ────────────────────────────────────────
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function updateHUD(gs) {
+            document.getElementById('scoreboard').textContent =
+                `${gs.score.player1} | ${gs.score.player2}`;
+
+            if (currentGameMode === 'timed') {
+                document.getElementById('timer').textContent =
+                    `時間: ${formatTime(gs.timeLeft !== null ? gs.timeLeft : 0)}`;
+            } else {
+                document.getElementById('timer').textContent =
+                    `目標: ${currentGameDuration} 分`;
+            }
+        }
+
+        // ─── WebSocket ────────────────────────────────────────
+        console.log('userId:', userId);
+        console.log('playerId:', playerId);
+
+        const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const socket = new WebSocket(`${wsProto}//${location.host}`);
+
+        function encrypt(text, key) {
+            const keyHash = CryptoJS.SHA256(key);
+            const iv = CryptoJS.lib.WordArray.random(16);
+            const encrypted = CryptoJS.AES.encrypt(text, keyHash, { iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 });
+            return { ciphertext: encrypted.ciphertext.toString(CryptoJS.enc.Hex), iv: iv.toString(CryptoJS.enc.Hex) };
+        }
+
+        function decrypt(ciphertextHex, ivHex, key) {
+            const keyHash = CryptoJS.SHA256(key);
+            const iv = CryptoJS.enc.Hex.parse(ivHex);
+            const encryptedBase64 = CryptoJS.enc.Base64.stringify(CryptoJS.enc.Hex.parse(ciphertextHex));
+            const decrypted = CryptoJS.AES.decrypt(encryptedBase64, keyHash, { iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 });
+            return decrypted.toString(CryptoJS.enc.Utf8);
+        }
+
+        function computeHMAC(message, key) {
+            return CryptoJS.HmacSHA256(message, key).toString();
+        }
+
+        function generateMessageId() {
+            return Math.random().toString(36).substring(2) + Date.now().toString(36);
+        }
+
+        socket.onmessage = function (event) {
+            let data;
+            try { data = JSON.parse(event.data); }
+            catch (e) { console.error('Failed to parse message:', event.data); return; }
+
+            if (data.encrypted) {
+                const localHMAC = computeHMAC(data.message + data.iv, playerId);
+                if (data.hmac !== localHMAC) { console.error('HMAC mismatch'); return; }
+                let decryptedText;
+                try { decryptedText = decrypt(data.message, data.iv, playerId); }
+                catch (e) { console.error('Decrypt failed:', e); return; }
+                let decrypted;
+                try { decrypted = JSON.parse(decryptedText); }
+                catch (e) { console.error('Parse decrypted failed'); return; }
+                data = Object.assign(data, decrypted);
+            }
+
+            console.log('Received:', data.type);
+
+            if (data.type === 'initSuccess') {
+                roomId = data.roomId;
+                playerName = data.playerName;
+                updateRoomInfo();
+            }
+
+            if (data.type === 'chat') {
+                appendChat(`${data.playerName}: ${data.message}`);
+            }
+
+            if (data.type === 'playerJoined') {
+                appendChat(`系統訊息: ${data.playerName} 加入了房間。`);
+            }
+
+            if (data.type === 'playerLeft') {
+                appendChat(`系統訊息: ${data.playerName} 離開了房間。`);
+                // 若遊戲進行中，對方離開即停止
+                if (isPlaying) {
+                    isPlaying = false;
+                    if (animFrameId) cancelAnimationFrame(animFrameId);
+                    showModal('對方已離開房間，遊戲結束。', () => {
+                        document.getElementById('readyBtn').style.display = '';
+                        isReady = false;
+                        document.getElementById('readyBtn').textContent = '準備';
+                    });
+                }
+            }
+
+            if (data.type === 'updatePlayerList') {
+                const playerListElement = document.getElementById('playerList');
+                playerListElement.innerHTML = '';
+                playerNames = [];
+                data.playerStatuses.forEach(player => {
+                    const li = document.createElement('li');
+                    li.textContent = player.playerName;
+                    playerNames.push(player.playerName);
+                    if (player.isHost) {
+                        const s = document.createElement('span');
+                        s.textContent = ' (房主)';
+                        s.style.color = 'blue';
+                        li.appendChild(s);
+                    }
+                    if (player.isReady) {
+                        const s = document.createElement('span');
+                        s.textContent = ' 準備';
+                        s.style.color = 'green';
+                        li.appendChild(s);
+                    }
+                    playerListElement.appendChild(li);
+                });
+                updateServePlayerNames(playerNames);
+                isHost = data.playerStatuses.some(p => p.playerName === playerName && p.isHost);
+                updateGameSettingsUI();
+            }
+
+            if (data.type === 'gameStarted') {
+                myRole = data.role;
+                currentGameMode = data.gameMode;
+                currentGameDuration = data.gameDuration;
+                gameState = data.initialState;
+                isPlaying = true;
+                goalFlash = 0;
+                particles = [];
+                document.getElementById('readyBtn').style.display = 'none';
+                resizeCanvas();
+                updateHUD(gameState);
+                if (animFrameId) cancelAnimationFrame(animFrameId);
+                animFrameId = requestAnimationFrame(gameLoop);
+                console.log(`Game started as ${myRole}`);
+            }
+
+            if (data.type === 'gameState') {
+                const prev = gameState;
+                const next = data.state;
+
+                // 處理 server 發送的 events（特效）
+                if (next.events && next.events.length > 0) {
+                    next.events.forEach(ev => {
+                        const sp = serverToScreen(ev.x, ev.y);
+                        if (ev.type === 'wallHit') {
+                            spawnWallHit(sp.x, sp.y, ev.side);
+                        } else if (ev.type === 'stickHit') {
+                            spawnStickHit(sp.x, sp.y, ev.power || 5);
+                        }
+                    });
+                }
+
+                gameState = next;
+                updateHUD(next);
+            }
+
+            if (data.type === 'goalScored') {
+                goalScorer = data.scorer;
+                goalFlash = 90;  // 顯示 90 幀
+                updateHUD({ score: data.score, timeLeft: gameState ? gameState.timeLeft : 0 });
+            }
+
+            if (data.type === 'gameOver') {
+                isPlaying = false;
+                if (animFrameId) cancelAnimationFrame(animFrameId);
+                const { winner, finalScore } = data;
+                let msg;
+                if (winner === 'draw') {
+                    msg = `平局！最終比分 ${finalScore.player1} : ${finalScore.player2}`;
+                } else {
+                    const winnerName = winner === myRole ? '你' : '對手';
+                    msg = `${winnerName}獲勝！最終比分 ${finalScore.player1} : ${finalScore.player2}`;
+                }
+                setTimeout(() => {
+                    showModal(msg, () => {
+                        document.getElementById('readyBtn').style.display = '';
+                        isReady = false;
+                        document.getElementById('readyBtn').textContent = '準備';
+                        document.getElementById('scoreboard').textContent = '0 | 0';
+                        document.getElementById('timer').textContent = '時間: --:--';
+                        gameState = null;
+                        myRole = null;
+                        particles = [];
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    });
+                }, 500);
+            }
+
+            if (data.type === 'leftRoom') {
+                socket.close();
+                window.location.href = 'index.html';
+            }
+
+            if (data.type === 'redirect') {
+                window.location.href = 'index.html';
+            }
+
+            if (data.type === 'error') {
+                showModal(data.message);
+            }
+
+            if (data.type === 'nameUpdated') {
+                playerName = data.newName;
+                updateRoomInfo();
+            }
+
+            if (data.type === 'hostLeft') {
+                showConfirmModal('房主已離開，是否要離開此房間？', goBack, () => {});
+            }
+
+            if (data.type === 'gameSettingsUpdated') {
+                if (data.servePlayer !== undefined) updateServePlayerUI(data.servePlayer);
+                if (data.gameMode !== undefined) syncGameSettingsUI(data.gameMode, data.gameDuration);
+            }
+        };
+
+        socket.onopen = function () {
+            socket.send(JSON.stringify({ type: 'init', page: 'lobby', userId, playerId }));
+        };
+
+        socket.onerror = e => console.error('WebSocket error:', e);
+        socket.onclose = e => console.log('WebSocket closed:', e.reason);
+
+        // ─── 聊天 ─────────────────────────────────────────────
+        function appendChat(text) {
+            const chatBox = document.getElementById('chatBox');
+            const p = document.createElement('p');
+            p.textContent = text;
+            chatBox.appendChild(p);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        document.getElementById('chatInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); sendMessage(); }
+        });
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text) return;
+            if (text.length > 100) { showModal('訊息長度不能超過 100 個字元'); return; }
+
+            const messageId = generateMessageId();
+            const msgObj = JSON.stringify({ message: text, timestamp: Date.now().toString(), messageId });
+            const enc = encrypt(msgObj, playerId);
+            const hmac = computeHMAC(enc.ciphertext + enc.iv, playerId);
+
+            socket.send(JSON.stringify({
+                type: 'chat', roomId, playerId, playerName,
+                message: enc.ciphertext, iv: enc.iv, hmac, encrypted: true
+            }));
+            input.value = '';
+        }
+
+        // ─── 房間資訊 UI ───────────────────────────────────────
+        function updateRoomInfo() {
+            document.querySelector('.room-info').innerHTML = `
+                <span><strong>房間代號:</strong> ${roomId}</span>
+                <span><strong>玩家名稱:</strong> ${playerName}</span>
+            `;
+        }
+
+        function updateGameSettingsUI() {
+            document.querySelectorAll('.game-settings select, .game-settings button').forEach(el => {
+                el.disabled = !isHost;
+            });
+        }
+
+        let playerNames = ['玩家一', '玩家二'];
+
+        function truncateName(name) {
+            return name.length > 4 ? name.substring(0, 3) + '...' : name;
+        }
+
+        function updateServePlayerNames(names) {
+            document.getElementById('servePlayer1').textContent = truncateName(names[0] || '玩家一');
+            if (names.length > 1) document.getElementById('servePlayer2').textContent = truncateName(names[1]);
+        }
+
+        function updateServePlayerUI(selectedPlayer) {
+            document.querySelectorAll('.serve-options button').forEach(btn => {
+                btn.classList.toggle('active', btn.id === 'serve' + selectedPlayer);
+            });
+        }
+
+        // ─── 遊戲控制 ─────────────────────────────────────────
+        function toggleReady() {
+            isReady = !isReady;
+            document.getElementById('readyBtn').textContent = isReady ? '取消準備' : '準備';
+            socket.send(JSON.stringify({ type: 'playerReadyToggle', roomId, playerId, isReady }));
+        }
+
+        // 重建 gameDuration 選單（不觸發 send）
+        function rebuildDurationOptions(gameMode, selectedValue) {
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            const durationSelect = document.getElementById('gameDuration');
+            if (gameMode === 'timed') {
+                scoreDisplay.textContent = '遊戲時間：';
+                durationSelect.innerHTML = [1,2,3,4,5,6,7,8,9,10].map(t => `<option value="${t}">${t}分鐘</option>`).join('');
+            } else {
+                scoreDisplay.textContent = '目標分數：';
+                durationSelect.innerHTML = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map(s => `<option value="${s}">${s}分</option>`).join('');
+            }
+            if (selectedValue !== undefined) {
+                durationSelect.value = String(selectedValue);
+            }
+        }
+
+        // gameMode 下拉改變時：重建選單 + 傳送
+        function onGameModeChange() {
+            const gameMode = document.getElementById('gameMode').value;
+            rebuildDurationOptions(gameMode);
+            sendGameSettings();
+        }
+
+        // gameDuration 改變時：直接傳送（不重建選單，保留使用者選擇）
+        function sendGameSettings() {
+            const gameMode = document.getElementById('gameMode').value;
+            const gameDuration = document.getElementById('gameDuration').value;
+            socket.send(JSON.stringify({ type: 'updateGameSettings', roomId, gameMode, gameDuration }));
+        }
+
+        // 非房主收到設定更新時，同步 UI
+        function syncGameSettingsUI(gameMode, gameDuration) {
+            document.getElementById('gameMode').value = gameMode;
+            rebuildDurationOptions(gameMode, gameDuration);
+        }
+
+        function selectServePlayer(player) {
+            updateServePlayerUI(player);
+            socket.send(JSON.stringify({ type: 'selectServePlayer', roomId, player }));
+        }
+
+        // ─── 離開房間 ─────────────────────────────────────────
+        function goBack() {
+            showConfirmModal('是否確認離開此房間？', () => {
+                socket.send(JSON.stringify({ type: 'leaveRoom', roomId, userId, playerId }));
+                socket.addEventListener('message', function handler(event) {
+                    let d;
+                    try { d = JSON.parse(event.data); } catch { return; }
+                    if (d.type === 'leftRoom') { socket.close(); window.location.href = 'index.html'; }
+                    if (d.type === 'error') { showModal(d.message); }
+                }, { once: true });
+                setTimeout(() => { socket.close(); window.location.href = 'index.html'; }, 3000);
+            }, () => {});
+        }
+
+        // ─── Modal ────────────────────────────────────────────
+        function disableInputs(disable) {
+            document.querySelectorAll('button, input').forEach(el => { el.disabled = disable; });
+            if (disable) {
+                ['modalConfirmButton', 'confirmYesButton', 'confirmNoButton'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.disabled = false;
+                });
+            }
+        }
+
+        function showModal(message, callback) {
+            const overlay = document.getElementById('modalOverlay');
+            const modal   = overlay.querySelector('.modal');
+            document.getElementById('modalMessage').textContent = message;
+            overlay.style.display = 'block';
+            disableInputs(true);
+            document.getElementById('modalConfirmButton').onclick = () => {
+                overlay.style.display = 'none';
+                disableInputs(false);
+                if (callback) callback();
+            };
+            overlay.onclick = e => {
+                if (e.target === overlay && !modal.classList.contains('flicker')) {
+                    modal.classList.add('flicker');
+                    setTimeout(() => modal.classList.remove('flicker'), 1000);
+                }
+            };
+        }
+
+        function showConfirmModal(message, yesCallback, noCallback) {
+            const overlay = document.getElementById('confirmModalOverlay');
+            document.getElementById('confirmModalMessage').textContent = message;
+            overlay.style.display = 'block';
+            disableInputs(true);
+            document.getElementById('confirmYesButton').onclick = () => {
+                overlay.style.display = 'none';
+                disableInputs(false);
+                if (yesCallback) yesCallback();
+            };
+            document.getElementById('confirmNoButton').onclick = () => {
+                overlay.style.display = 'none';
+                disableInputs(false);
+                if (noCallback) noCallback();
+            };
+            overlay.onclick = e => {
+                if (e.target === overlay) alert('請先按下「是」或「否」按鈕。');
+            };
+        }
+    </script>
+</body>
+
+</html>

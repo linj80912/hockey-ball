@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hockey Ball 遊戲 - 加入房間</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #74ebd5 0%, #ACB6E5 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .container {
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        h1 {
+            font-size: 36px;
+            margin-bottom: 20px;
+            color: #2a9d8f;
+        }
+
+        .input-display {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #f1f1f1;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 24px;
+            letter-spacing: 5px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+            min-height: 60px;
+        }
+
+        .num-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .num-pad button {
+            padding: 15px;
+            font-size: 24px;
+            background-color: #2a9d8f;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .num-pad button:hover {
+            transform: scale(1.05);
+        }
+
+        .num-pad button:active {
+            background-color: #21867a;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 10px;
+            margin: 10px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+        }
+
+        .btn:active {
+            background-color: #0056b3;
+        }
+
+        .btn-back {
+            background-color: #dc3545;
+        }
+
+        .btn-back:hover {
+            background-color: #c82333;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>加入房間</h1>
+        <div class="input-display" id="roomCodeDisplay">______</div>
+
+        <!-- 九宮格輸入 -->
+        <div class="num-pad">
+            <button onclick="inputDigit(1)">1</button>
+            <button onclick="inputDigit(2)">2</button>
+            <button onclick="inputDigit(3)">3</button>
+            <button onclick="inputDigit(4)">4</button>
+            <button onclick="inputDigit(5)">5</button>
+            <button onclick="inputDigit(6)">6</button>
+            <button onclick="inputDigit(7)">7</button>
+            <button onclick="inputDigit(8)">8</button>
+            <button onclick="inputDigit(9)">9</button>
+        </div>
+
+        <!-- 控制按鈕 -->
+        <button class="btn" onclick="joinRoom()">加入房間</button>
+        <button class="btn btn-back" onclick="goBack()">返回大廳</button>
+    </div>
+
+    <script>
+        let roomCode = '';
+        const roomCodeDisplay = document.getElementById('roomCodeDisplay');
+
+        function inputDigit(digit) {
+            if (roomCode.length < 6) {
+                roomCode += digit;
+                updateRoomCodeDisplay();
+            }
+        }
+
+        function updateRoomCodeDisplay() {
+            roomCodeDisplay.textContent = roomCode.padEnd(6, '_');
+        }
+
+        function joinRoom() {
+            if (roomCode.length === 6) {
+                alert(`加入房間: ${roomCode}`);
+                // 在這裡加入加入房間的邏輯
+                roomCode = '';
+                updateRoomCodeDisplay();
+            } else {
+                alert('請輸入完整的 6 位數房間代號');
+            }
+        }
+
+        function goBack() {
+            window.location.href = 'index.html'; // 返回大廳的 URL 或行為
+        }
+    </script>
+
+</body>
+</html>

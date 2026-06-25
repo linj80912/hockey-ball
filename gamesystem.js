@@ -1,0 +1,13 @@
+const BOARD_W = 400;
+const BOARD_H = 600;
+const PUCK_R = 18;
+const STICK_R = 28;
+const GOAL_W = 140;
+const GOAL_X1 = (BOARD_W - GOAL_W) / 2;  // 130
+const GOAL_X2 = (BOARD_W + GOAL_W) / 2;  // 270
+const FRICTION = 0.992;
+const WALL_RESTITUTION = 0.75;
+const STICK_RESTITUTION = 1.05;
+const MAX_SPEED = 22;
+
+module.exports = { BOARD_W, BOARD_H, PUCK_R, STICK_R, GOAL_W, GOAL_X1, GOAL_X2, FRICTION, WALL_RESTITUTION, STICK_RESTITUTION, MAX_SPEED };

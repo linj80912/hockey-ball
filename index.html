@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hockey Ball 遊戲</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            text-align: center;
+            background: linear-gradient(135deg, #74ebd5 0%, #ACB6E5 100%);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            width: 80%;
+            max-width: 500px;
+        }
+
+        h1 {
+            font-size: 48px;
+            margin-bottom: 30px;
+            color: #2a9d8f;
+        }
+
+        input[type="text"] {
+            padding: 15px;
+            font-size: 18px;
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 10px;
+            margin: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 10px;
+            margin: 10px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:active {
+            background-color: #0056b3;
+        }
+
+        .btn-back {
+            background-color: #dc3545;
+        }
+
+        .btn-back:hover {
+            background-color: #c82333;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+        }
+
+        .btn-start {
+            background-color: #28a745;
+            color: white;
+            border: none;
+        }
+
+        .btn-create {
+            background-color: #007bff;
+            color: white;
+            border: none;
+        }
+
+        .btn-join {
+            background-color: #ffc107;
+            color: white;
+            border: none;
+        }
+
+        .leaderboard {
+            margin-top: 30px;
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .leaderboard h2 {
+            color: #2a9d8f;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .leaderboard p {
+            font-size: 18px;
+            color: #555;
+        }
+
+        /* Join Room Section */
+        .join-room {
+            display: none;
+        }
+
+        .input-display {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #f1f1f1;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 24px;
+            letter-spacing: 5px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+            min-height: 60px;
+        }
+
+        .num-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .num-pad button {
+            padding: 15px;
+            font-size: 24px;
+            background-color: #2a9d8f;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .num-pad button:hover {
+            transform: scale(1.05);
+        }
+
+        .num-pad button:active {
+            background-color: #21867a;
+        }
+
+        /* 模態視窗的樣式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+        }
+
+        .modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #fff;
+            padding: 20px 30px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .modal button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #2a9d8f;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px 0 5px;
+            transition: background-color 0.3s ease;
+        }
+
+        .modal button:hover {
+            background-color: #21867a;
+        }
+
+        .modal button:active {
+            background-color: #1f6f63;
+        }
+
+        .modal button:first-child {
+            margin-left: 0;
+        }
+
+        .modal button:last-child {
+            margin-right: 0;
+        }
+
+
+        /* 新增動畫效果 */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translatex(0);
+            }
+        }
+
+        @keyframes flicker {
+            0% { box-shadow: 0 0 20px rgb(106, 37, 37); }
+            50% { box-shadow: 0 0 0px; }
+            100% { box-shadow: 0 0 20px rgba(0, 0, 0, 1); }
+        }
+
+        .flicker {
+            animation: flicker 0.1s infinite;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Initial view with options to create or join a room -->
+        <div id="initial-view">
+            <h1>Hockey Ball 遊戲</h1>
+            <input type="text" id="name" placeholder="輸入你的名稱">
+            <button class="btn btn-create" onclick="createRoom()">建立房間</button>
+            <button class="btn btn-join" onclick="showJoinRoom()">加入房間</button>
+            <div class="leaderboard">
+                <h2>排行榜</h2>
+                <p>1. 玩家A - 1000 分</p>
+                <p>2. 玩家B - 950 分</p>
+                <p>3. 玩家C - 900 分</p>
+            </div>
+        </div>
+
+        <!-- Join Room view -->
+        <div id="join-room" class="join-room">
+            <h1 style="font-size: 36px;">加入房間</h1>
+            <div class="input-display" id="roomCodeDisplay">______</div>
+            <div class="num-pad">
+                <button onclick="inputDigit(1)">1</button>
+                <button onclick="inputDigit(2)">2</button>
+                <button onclick="inputDigit(3)">3</button>
+                <button onclick="inputDigit(4)">4</button>
+                <button onclick="inputDigit(5)">5</button>
+                <button onclick="inputDigit(6)">6</button>
+                <button onclick="inputDigit(7)">7</button>
+                <button onclick="inputDigit(8)">8</button>
+                <button onclick="inputDigit(9)">9</button>
+            </div>
+            <button class="btn" onclick="joinRoom()">加入房間</button>
+            <button class="btn btn-back" onclick="goBack()">返回大廳</button>
+        </div>
+    </div>
+
+    <div id="modalOverlay" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <p id="modalMessage">這是模態視窗的訊息。</p>
+            <button id="modalConfirmButton">確認</button>
+        </div>
+    </div>
+
+    <script>
+        const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const socket = new WebSocket(`${wsProto}//${location.host}`);
+        if (localStorage.getItem('userId')) {
+            // 如果 localStorage 中有 userId，則直接使用
+            userId = localStorage.getItem('userId');
+        }else{
+            userId = '';
+        }
+        let playerId = '';
+        let roomCode = '';
+
+        socket.onopen = function () {
+            // 發送 init 訊息，告訴服務器來自 index.html，並請求生成 userId 和 playerId
+            socket.send(JSON.stringify({ type: 'init', page: 'index' , userId: userId}));
+        };
+
+        document.addEventListener('keydown', (event) => {
+            const key = event.key;
+            handleInput(key);
+        });
+
+        handleInput = (key) => {
+            if (document.getElementById('initial-view').style.display === 'block') {
+                handleInitialViewInput(key);
+            } else {
+                handleJoinRoomInput(key);
+            }
+        }
+
+        handleJoinRoomInput = (key) => {
+            if (key > '0' && key <= '9') {
+                inputDigit(key);
+            }
+            if (key === 'Backspace') {
+                roomCode = roomCode.slice(0, -1);
+                updateRoomCodeDisplay();
+            }
+            if (key === 'Enter') {
+                joinRoom();
+            }
+            if (key === 'Escape') {
+                goBack();
+            }
+        }
+
+        // Switch to join room view
+        function showJoinRoom() {
+            document.getElementById('initial-view').style.display = 'none';
+            document.getElementById('join-room').style.display = 'block';
+            document.getElementsByClassName('container')[0].style.maxWidth = '400px';
+        }
+
+        // Go back to the main view
+        function goBack() {
+            document.getElementById('join-room').style.display = 'none';
+            document.getElementById('initial-view').style.display = 'block';
+            document.getElementsByClassName('container')[0].style.maxWidth = '500px';
+            roomCode = '';
+            updateRoomCodeDisplay();
+        }
+
+        // Handle input digits for joining a room
+        function inputDigit(digit) {
+            if (roomCode.length < 6) {
+                roomCode += digit;
+                updateRoomCodeDisplay();
+            }
+        }
+
+        function updateRoomCodeDisplay() {
+            document.getElementById('roomCodeDisplay').textContent = roomCode.padEnd(6, '_');
+        }
+
+        // Create Room function
+        socket.onmessage = function (event) {
+            const data = JSON.parse(event.data);
+
+            if (data.type === 'init') {
+                // 接收服務器返回的 userId 和 playerId
+                userId = data.userId;
+                playerId = data.playerId;
+                console.log('Your user ID:', userId);
+                console.log('Your player ID:', playerId);
+                // 存儲在 localStorage 中，供後續使用
+                localStorage.setItem('userId', userId);
+                sessionStorage.setItem('playerId', playerId);
+            }
+
+            if (data.type === 'roomCreated') {
+                window.location.href = `lobby.html`;
+            }
+
+            if (data.type === 'roomJoined') {
+                window.location.href = `lobby.html`;
+            }
+
+            if (data.type === 'error') {
+                alert(data.message);
+            }
+        };
+
+
+
+        // 建立房間功能
+        function createRoom() {
+            let playerName = document.getElementById('name').value.trim();
+            // 如果沒有輸入名稱，則在服務器端進行命名
+            if (!playerName) {
+                playerName = null; // 傳遞 null，表示未輸入名稱
+            }
+            const storedUserId = localStorage.getItem('userId');
+            const storedPlayerId = sessionStorage.getItem('playerId');
+
+            socket.send(JSON.stringify({ type: 'createRoom', playerName, userId: storedUserId, playerId: storedPlayerId }));
+        }
+
+        function joinRoom() {
+            if (roomCode.length === 6) {
+                let playerName = document.getElementById('name').value.trim();
+                if (!playerName) {
+                    playerName = null; // 傳遞 null，表示未輸入名稱
+                }
+                const storedUserId = localStorage.getItem('userId');
+                const storedPlayerId = sessionStorage.getItem('playerId');
+                console.log(userId,playerId);
+                socket.send(JSON.stringify({
+                    type: 'joinRoom',
+                    roomId: roomCode,
+                    playerName,
+                    userId: storedUserId,
+                    playerId: storedPlayerId
+                }));
+            } else {
+                alert('請輸入完整的 6 位數房間代號');
+            }
+        }
+
+        // 顯示模態視窗的函數
+        function showModal(message, callback) {
+            const modalOverlay = document.getElementById('modalOverlay');
+            const modal = document.querySelector('#modalOverlay .modal'); 
+            const modalMessage = document.getElementById('modalMessage');
+            
+            const modalConfirmButton = document.getElementById('modalConfirmButton');
+
+            modalMessage.textContent = message;
+            modalOverlay.style.display = 'block';
+
+            // 禁用所有按鈕和輸入框
+            disableInputs(true);
+
+            // 當使用者點擊確認按鈕時
+            modalConfirmButton.onclick = function () {
+                modalOverlay.style.display = 'none';
+                // 重新啟用所有按鈕和輸入框
+                disableInputs(false);
+                if (callback) callback();
+            };
+
+            // 防止點擊模態視窗外部時關閉模態視窗，並提示使用者按下確認按鈕
+            modalOverlay.onclick = function (event) {
+                if (event.target === modalOverlay && !modalOverlay.classList.contains('flicker')) {
+                    // 添加 'flicker' 類以觸發閃爍動畫
+                    modal.classList.add('flicker');
+                    
+                    // 2秒後移除 'flicker' 類
+                    setTimeout(() => {
+                        modal.classList.remove('flicker');
+                    }, 1000);
+                }
+            };
+        }
+
+    </script>
+</body>
+
+</html>
